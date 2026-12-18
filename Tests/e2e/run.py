@@ -103,6 +103,7 @@ def browser_steps(page, download_to):
 
     page.goto(f"{BASE}/Viewer")
     page.wait_for_timeout(2000)
+    page.locator("img[alt='" + NAME + "']").wait_for()
     page.screenshot(path=RESULTS / "5-viewer.png")
     page.goto(BASE)
 
@@ -165,6 +166,7 @@ def main():
 
             page.reload()
             page.get_by_text("genuine").first.wait_for()
+            page.wait_for_timeout(3000)
             page.screenshot(path=RESULTS / "4-device-online.png")
 
             run("docker", "stop", "genuine")
