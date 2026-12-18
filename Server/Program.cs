@@ -31,6 +31,8 @@ var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 var services = builder.Services;
 
+Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "AppData"));
+
 configuration.AddEnvironmentVariables("APP_");
 
 services.Configure<ApplicationOptions>(

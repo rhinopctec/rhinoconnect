@@ -35,7 +35,30 @@ jobs:
             dotnet ef migrations has-pending-model-changes --project Server --configuration Release --no-build --context "$context"
           done
 
+  windows-agent:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build server and Windows agent
+        run: |
+          $ErrorActionPreference = "Stop"; $PSNativeCommandUseErrorActionPreference = $true
+          bash branding/render-static.sh
+          $slug = dotnet msbuild branding/Brand.props -nologo -getProperty:BrandSlug
+          dotnet build Server -c Release
+          dotnet publish Server -c Release -o srv
+          dotnet publish Agent -c Release -r win-x64 --self-contained -o agent
+          dotnet publish Desktop.Win -c Release -p:PublishProfile=packaged-win-x64 "-p:PublishDir=$PWD\agent\Desktop\"
+          New-Item -ItemType Directory -Force srv/AppData, srv/wwwroot/Content | Out-Null
+          Compress-Archive agent/* "srv/wwwroot/Content/$slug-Win-x64.zip"
+      - name: Install, update and uninstall the agent
+        run: ./Tests/e2e/windows.ps1
+
   image:
+    needs: [test, windows-agent]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

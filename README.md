@@ -43,7 +43,7 @@ To try it on one machine, set `DOMAIN=localhost` and accept the certificate warn
 - **Back up:** a database dump is saved to `deploy/backups` daily and kept for `BACKUP_KEEP_DAYS`. Copy that folder off the host. Session recordings and logs are in the `app-data` volume and aren't included.
 - **Restore:** `docker compose stop server`, then `docker compose exec -T db pg_restore -U remote -d remote --clean --if-exists < backups/<file>`, then `docker compose start server`.
 - **Re-enroll a device** that lost its secret: remove it from the device list, then restart its agent with Allow New Devices on.
-- **SQLite or SQL Server:** set `APP_ApplicationOptions__DbProvider` and the matching `APP_ConnectionStrings__...` on the `server` service.
+- **SQLite instead of PostgreSQL:** set `APP_ApplicationOptions__DbProvider` to `SQLite` on the `server` service. The database is then `server.db` in the `app-data` volume, and the `db` and `backup` services aren't needed. SQL Server also works, with `SQLServer` and `APP_ConnectionStrings__SQLServer`.
 
 Settings not covered here work as described in the [original README](docs/UPSTREAM-README.md). Environment variables start with `APP_` instead of `Remotely_`.
 
