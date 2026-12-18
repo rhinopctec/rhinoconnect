@@ -101,6 +101,11 @@ def browser_steps(page, download_to):
     response = page.request.get(f"{BASE}/api/devices")
     expect("API accepts a session with 2FA", response.ok)
 
+    page.goto(f"{BASE}/Viewer")
+    page.wait_for_timeout(2000)
+    page.screenshot(path=RESULTS / "5-viewer.png")
+    page.goto(BASE)
+
     for path in (f"Win-x64/{SLUG}_Desktop.exe", f"Win-x86/{SLUG}_Desktop.exe", f"Linux-x64/{SLUG}_Desktop",
                  f"{SLUG}-Win-x64.zip", f"{SLUG}-Win-x86.zip", f"{SLUG}-MacOS-x64.zip", f"{SLUG}-MacOS-arm64.zip"):
         head = page.request.head(f"{BASE}/Content/{path}")

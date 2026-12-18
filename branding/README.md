@@ -1,6 +1,6 @@
 # Brand files
 
-Names are in `Brand.props`. Replace these images, keeping the file names and sizes:
+Names are in `Brand.props`. `icon-source.png` is the master the current icons were made from. Replace these images, keeping the file names and sizes:
 
 | Files | Used for |
 | --- | --- |
