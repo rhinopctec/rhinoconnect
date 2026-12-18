@@ -16,7 +16,7 @@ import uuid
 import zipfile
 
 import pyotp
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
@@ -69,8 +69,19 @@ def start_agent(name, folder, device_id, org_id, network):
         "mcr.microsoft.com/dotnet/runtime-deps:10.0", f"/agent/{SLUG}_Agent")
 
 
+def open_page(page, url):
+    # Chromium aborts loads while Docker is still adding network interfaces to the host.
+    for attempt in range(5):
+        try:
+            return page.goto(url)
+        except PlaywrightError as error:
+            if "ERR_NETWORK_CHANGED" not in str(error) or attempt == 4:
+                raise
+            time.sleep(3)
+
+
 def browser_steps(page, download_to):
-    page.goto(f"{BASE}/Account/Register")
+    open_page(page, f"{BASE}/Account/Register")
     email, password = "admin@example.com", "Aa1" + secrets.token_hex(12)
     page.locator("input[name='Input.Email']").fill(email)
     page.locator("input[name='Input.Password']").fill(password)
@@ -78,7 +89,7 @@ def browser_steps(page, download_to):
     page.screenshot(path=RESULTS / "1-register.png")
     page.get_by_role("button", name="Register").click()
 
-    page.goto(BASE)
+    open_page(page, BASE)
     page.get_by_text("Two-Factor Authentication Required").wait_for()
     expect("site title is the brand name", NAME in page.title())
     page.screenshot(path=RESULTS / "2-authenticator-required.png")
@@ -88,24 +99,24 @@ def browser_steps(page, download_to):
     response = page.request.get(f"{BASE}/Viewer", max_redirects=0)
     expect("remote control viewer refuses a session without 2FA", response.status == 302)
 
-    page.goto(f"{BASE}/Account/Manage/EnableAuthenticator")
+    open_page(page, f"{BASE}/Account/Manage/EnableAuthenticator")
     key = page.locator("kbd").inner_text().replace(" ", "").upper()
     page.locator("input[name='Input.Code']").fill(pyotp.TOTP(key).now())
     page.get_by_role("button", name="Verify").click()
     page.get_by_text("recovery codes").first.wait_for()
 
-    page.goto(BASE)
+    open_page(page, BASE)
     page.get_by_text("Two-Factor Authentication Required").wait_for(state="hidden")
     page.wait_for_timeout(3000)
     page.screenshot(path=RESULTS / "3-home.png")
     response = page.request.get(f"{BASE}/api/devices")
     expect("API accepts a session with 2FA", response.ok)
 
-    page.goto(f"{BASE}/Viewer")
+    open_page(page, f"{BASE}/Viewer")
     page.wait_for_timeout(2000)
     page.locator("img[alt='" + NAME + "']").wait_for()
     page.screenshot(path=RESULTS / "5-viewer.png")
-    page.goto(BASE)
+    open_page(page, BASE)
 
     for path in (f"Win-x64/{SLUG}_Desktop.exe", f"Win-x86/{SLUG}_Desktop.exe", f"Linux-x64/{SLUG}_Desktop",
                  f"{SLUG}-Win-x64.zip", f"{SLUG}-Win-x86.zip", f"{SLUG}-MacOS-x64.zip", f"{SLUG}-MacOS-arm64.zip"):
