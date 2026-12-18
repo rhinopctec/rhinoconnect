@@ -7,12 +7,12 @@
   -->
   <PropertyGroup>
     <!-- Display name: web portal, emails, installers, desktop client. -->
-    <BrandName>MyRemote</BrandName>
+    <BrandName>RhinoConnect</BrandName>
     <!-- File, service and folder names.  Letters and digits only. -->
-    <BrandSlug>MyRemote</BrandSlug>
+    <BrandSlug>RhinoConnect</BrandSlug>
     <!-- Lowercase form of BrandSlug, for Linux/macOS service names and log folders. -->
-    <BrandUnixSlug>myremote</BrandUnixSlug>
-    <BrandCompany>My Company</BrandCompany>
+    <BrandUnixSlug>rhinoconnect</BrandUnixSlug>
+    <BrandCompany>RhinoConnect</BrandCompany>
     <!-- Where people who receive the software can get its source (GPL-3.0, section 6). -->
     <BrandSourceUrl></BrandSourceUrl>
   </PropertyGroup>

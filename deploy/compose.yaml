@@ -22,7 +22,7 @@ services:
         condition: service_healthy
 
   server:
-    image: ${IMAGE:-ghcr.io/rhinopctec/myremote:latest}
+    image: ${IMAGE:-ghcr.io/rhinopctec/rhinoconnect:latest}
     build: ..
     restart: unless-stopped
     # Not published to the host: Caddy is the only way in.

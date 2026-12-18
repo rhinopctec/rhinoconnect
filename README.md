@@ -1,8 +1,6 @@
-# MyRemote
+# RhinoConnect
 
 Self-hosted remote support: remote control, unattended access, chat, file transfer and remote scripting for Windows and Linux computers, run from Docker.
-
-"MyRemote" is a placeholder name. See [Change the brand](#change-the-brand).
 
 This is a modified version of [Remotely](https://github.com/immense/Remotely) by Immense Networks.
 
