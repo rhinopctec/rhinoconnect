@@ -1,0 +1,64 @@
+# MyRemote
+
+Self-hosted remote support: remote control, unattended access, chat, file transfer and remote scripting for Windows and Linux computers, run from Docker.
+
+"MyRemote" is a placeholder name. See [Change the brand](#change-the-brand).
+
+This is a modified version of [Remotely](https://github.com/immense/Remotely) by Immense Networks.
+
+## Run it
+
+You need a Linux host with Docker Compose, a DNS name that points to it, and ports 80 and 443 open.
+
+```
+cd deploy
+cp .env.example .env      # set DOMAIN and POSTGRES_PASSWORD
+docker login ghcr.io      # only while the image is private
+docker compose up -d
+```
+
+To build the image on the host instead of downloading it, run `docker compose up -d --build`.
+
+Then open `https://<your domain>` **straight away** and register. The first account becomes the server admin, and registration closes after it. You'll be asked to set up an authenticator app before you can do anything else.
+
+To try it on one machine, set `DOMAIN=localhost` and accept the certificate warning. Agents can't connect in that mode, because they don't trust the local certificate.
+
+## What differs from Remotely
+
+| Area | Change |
+| --- | --- |
+| Platform | .NET 10 (long-term support) instead of .NET 8 |
+| Device identity | Each agent creates a random secret on first start. The server stores only its hash and refuses anyone else who presents that device ID |
+| Enrollment | **Server Config > Allow New Devices** can be turned off after rollout, so unknown devices are refused |
+| Agent connections | Nothing but the sign-in call works until a device has authenticated |
+| Sign-in | An authenticator app is required by default, including for the remote control page and cookie-based API calls |
+| Deployment | Everything is built from source. The server runs as a non-root user on a read-only file system behind Caddy (automatic HTTPS), with PostgreSQL and daily backups |
+| Privacy | No update checks against the upstream project |
+
+**Limit to know about:** while Allow New Devices is on, anyone who has your organization ID (it's in every installer) can add a *new* device to your list. They can't take over an existing one.
+
+## Operate it
+
+- **Upgrade:** `docker compose pull && docker compose up -d`. Agents update themselves from the server.
+- **Back up:** a database dump is saved to `deploy/backups` daily and kept for `BACKUP_KEEP_DAYS`. Copy that folder off the host. Session recordings and logs are in the `app-data` volume and aren't included.
+- **Restore:** `docker compose stop server`, then `docker compose exec -T db pg_restore -U remote -d remote --clean --if-exists < backups/<file>`, then `docker compose start server`.
+- **Re-enroll a device** that lost its secret: remove it from the device list, then restart its agent with Allow New Devices on.
+- **SQLite or SQL Server:** set `APP_ApplicationOptions__DbProvider` and the matching `APP_ConnectionStrings__...` on the `server` service.
+
+Settings not covered here work as described in the [original README](docs/UPSTREAM-README.md). Environment variables start with `APP_` instead of `Remotely_`.
+
+## Change the brand
+
+1. Edit [branding/Brand.props](branding/Brand.props): name, file and service names, company, source link.
+2. Replace the images listed in [branding/README.md](branding/README.md).
+3. Push to `main`. GitHub Actions builds, tests and publishes the new image.
+
+Do this before installing agents. Changing `BrandSlug` later renames the agent's service and install folder, so existing installs would be left behind.
+
+## Code signing
+
+The Windows programs are unsigned, so SmartScreen and antivirus products may warn about them. Sign `*_Desktop.exe` and `*_Agent.exe` with your own certificate before a wide rollout.
+
+## License
+
+GPL-3.0, as required by the original project. If you give the software to anyone outside your organization, including by installing the agent on a customer's computer, you must offer them the source code of your version. Set `BrandSourceUrl` to show a link on the About page.
