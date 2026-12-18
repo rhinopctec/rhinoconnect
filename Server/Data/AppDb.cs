@@ -59,6 +59,10 @@ public class AppDb : IdentityDbContext
 
         base.OnModelCreating(builder);
 
+        // Passkeys (new in .NET 10 Identity) aren't used here, so keep them out of the schema.
+        builder.Ignore<IdentityUserPasskey<string>>();
+        builder.Ignore<IdentityPasskeyData>();
+
         builder.Entity<IdentityUser>().ToTable("RemotelyUsers");
 
         builder.Entity<Organization>()
