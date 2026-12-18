@@ -20,4 +20,10 @@ public class ConnectionInfo
     public string? OrganizationID { get; set; }
     public string? ServerVerificationToken { get; set; }
 
+    /// <summary>
+    /// Random secret that proves this device's identity to the server.
+    /// The server stores only a hash of it.
+    /// </summary>
+    public string? DeviceSecret { get; set; }
+
 }

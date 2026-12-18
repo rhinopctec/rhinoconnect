@@ -7,6 +7,7 @@ public class SettingsModel
     public static Guid DbKey { get; } = Guid.Parse("a35d6212-c0b7-49b2-89e1-7ba497f94a35");
 
     public bool AllowApiLogin { get; set; }
+    public bool AllowNewDevices { get; set; } = true;
     public List<string> BannedDevices { get; set; } = [];
     public double DataRetentionInDays { get; set; } = 90;
     public string DbProvider { get; set; } = "SQLite";
@@ -21,7 +22,7 @@ public class SettingsModel
     public bool RedirectToHttps { get; set; } = true;
     public bool RemoteControlNotifyUser { get; set; } = true;
     public bool RemoteControlRequiresAuthentication { get; set; } = true;
-    public bool Require2FA { get; set; }
+    public bool Require2FA { get; set; } = true;
     public string ServerUrl { get; set; } = string.Empty;
     public bool SmtpCheckCertificateRevocation { get; set; } = true;
     public string SmtpDisplayName { get; set; } = string.Empty;

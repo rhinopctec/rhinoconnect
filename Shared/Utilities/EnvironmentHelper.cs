@@ -12,10 +12,10 @@ public static class EnvironmentHelper
             switch (Platform)
             {
                 case Platform.Windows:
-                    return "Remotely_Agent.exe";
+                    return $"{Brand.Slug}_Agent.exe";
                 case Platform.Linux:
                 case Platform.MacOS:
-                    return "Remotely_Agent";
+                    return $"{Brand.Slug}_Agent";
                 default:
                     throw new PlatformNotSupportedException();
             }
@@ -29,10 +29,10 @@ public static class EnvironmentHelper
             switch (Platform)
             {
                 case Platform.Windows:
-                    return "Remotely_Desktop.exe";
+                    return $"{Brand.Slug}_Desktop.exe";
                 case Platform.Linux:
                 case Platform.MacOS:
-                    return "Remotely_Desktop";
+                    return $"{Brand.Slug}_Desktop";
                 default:
                     throw new PlatformNotSupportedException();
             }

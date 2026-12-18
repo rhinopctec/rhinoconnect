@@ -311,7 +311,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         var username = string.Empty;
         if (runAsHostedService)
         {
-            username = "Remotely Server";
+            username = $"{Brand.Name} Server";
         }
         else if (User is not null)
         {

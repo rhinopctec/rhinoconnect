@@ -2,13 +2,14 @@
 
 HostName=
 Organization=
+DeviceSecret=""
 GUID="$(uuidgen)"
 UpdatePackagePath=""
-InstallDir="/usr/local/bin/Remotely"
-ETag=$(curl --head $HostName/Content/Remotely-MacOS-arm64.zip | grep -i "etag" | cut -d' ' -f 2)
-LogPath="/var/log/remotely/Agent_Install.log"
+InstallDir="/usr/local/bin/__BRAND_SLUG__"
+ETag=$(curl --head $HostName/Content/__BRAND_SLUG__-MacOS-arm64.zip | grep -i "etag" | cut -d' ' -f 2)
+LogPath="/var/log/__BRAND_UNIX__/Agent_Install.log"
 
-mkdir -p /var/log/remotely
+mkdir -p /var/log/__BRAND_UNIX__
 
 Args=( "$@" )
 ArgLength=${#Args[@]}
@@ -16,9 +17,9 @@ ArgLength=${#Args[@]}
 for (( i=0; i<${ArgLength}; i+=2 ));
 do
     if [ "${Args[$i]}" = "--uninstall" ]; then
-        sudo launchctl bootout system /Library/LaunchDaemons/remotely-agent.plist
+        sudo launchctl bootout system /Library/LaunchDaemons/__BRAND_UNIX__-agent.plist
         rm -r -f $InstallDir/
-        rm -f /Library/LaunchDaemons/remotely-agent.plist
+        rm -f /Library/LaunchDaemons/__BRAND_UNIX__-agent.plist
         exit
     elif [ "${Args[$i]}" = "--path" ]; then
         UpdatePackagePath="${Args[$i+1]}"
@@ -47,42 +48,47 @@ su - $Owner -c "brew install jq"
 
 
 if [ -f "$InstallDir/ConnectionInfo.json" ]; then
-    SavedGUID=`su - $Owner -c "cat '$InstallDir/ConnectionInfo.json' | jq -r '.DeviceID'"`
+    SavedGUID=$(cat "$InstallDir/ConnectionInfo.json" | su - $Owner -c "jq -r '.DeviceID'")
+    DeviceSecret=$(cat "$InstallDir/ConnectionInfo.json" | su - $Owner -c "jq -r '.DeviceSecret // empty'")
     if [[ "$SavedGUID" != "null" && -n "$SavedGUID" ]]; then
         GUID="$SavedGUID"
     fi
 fi
 
-rm -r -f /Applications/Remotely
-rm -f /Library/LaunchDaemons/remotely-agent.plist
+rm -r -f /Applications/__BRAND_SLUG__
+rm -f /Library/LaunchDaemons/__BRAND_UNIX__-agent.plist
 
 mkdir -p $InstallDir
 chmod -R 755 $InstallDir
 
 if [ -z "$UpdatePackagePath" ]; then
-    echo  "Downloading client..." >> /tmp/Remotely_Install.log
-    curl $HostName/Content/Remotely-MacOS-arm64.zip --output $InstallDir/Remotely-MacOS-arm64.zip
+    echo  "Downloading client..." >> /tmp/__BRAND_SLUG___Install.log
+    curl $HostName/Content/__BRAND_SLUG__-MacOS-arm64.zip --output $InstallDir/__BRAND_SLUG__-MacOS-arm64.zip
 else
-    echo  "Copying install files..." >> /tmp/Remotely_Install.log
-    cp "$UpdatePackagePath" $InstallDir/Remotely-MacOS-arm64.zip
+    echo  "Copying install files..." >> /tmp/__BRAND_SLUG___Install.log
+    cp "$UpdatePackagePath" $InstallDir/__BRAND_SLUG__-MacOS-arm64.zip
     rm -f "$UpdatePackagePath"
 fi
 
-unzip -o $InstallDir/Remotely-MacOS-arm64.zip -d $InstallDir
-rm -f $InstallDir/Remotely-MacOS-arm64.zip
-chmod +x $InstallDir/Remotely_Agent
-chmod +x $InstallDir/Desktop/Remotely_Desktop
+unzip -o $InstallDir/__BRAND_SLUG__-MacOS-arm64.zip -d $InstallDir
+rm -f $InstallDir/__BRAND_SLUG__-MacOS-arm64.zip
+chmod +x $InstallDir/__BRAND_SLUG___Agent
+chmod +x $InstallDir/Desktop/__BRAND_SLUG___Desktop
 
 connectionInfo="{
     \"DeviceID\":\"$GUID\", 
     \"Host\":\"$HostName\",
     \"OrganizationID\": \"$Organization\",
-    \"ServerVerificationToken\":\"\"
+    \"ServerVerificationToken\":\"\",
+    \"DeviceSecret\":\"$DeviceSecret\"
 }"
 
+umask 077
 echo "$connectionInfo" > $InstallDir/ConnectionInfo.json
+chmod 600 $InstallDir/ConnectionInfo.json
+umask 022
 
-curl --head $HostName/Content/Remotely-MacOS-arm64.zip | grep -i "etag" | cut -d' ' -f 2 > $InstallDir/etag.txt
+curl --head $HostName/Content/__BRAND_SLUG__-MacOS-arm64.zip | grep -i "etag" | cut -d' ' -f 2 > $InstallDir/etag.txt
 
 
 plistFile="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
@@ -90,17 +96,17 @@ plistFile="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <plist version=\"1.0\">
 <dict>
     <key>Label</key>
-    <string>com.translucency.remotely-agent</string>
+    <string>com.__BRAND_UNIX__.agent</string>
     <key>ProgramArguments</key>
     <array>
-        <string>$InstallDir/Remotely_Agent</string>
+        <string>$InstallDir/__BRAND_SLUG___Agent</string>
     </array>
     <key>KeepAlive</key>
     <true/>
 </dict>
 </plist>"
-echo "$plistFile" > "/Library/LaunchDaemons/remotely-agent.plist"
+echo "$plistFile" > "/Library/LaunchDaemons/__BRAND_UNIX__-agent.plist"
 
 
-sudo launchctl bootstrap system /Library/LaunchDaemons/remotely-agent.plist
-sudo launchctl kickstart -k system/com.translucency.remotely-agent
+sudo launchctl bootstrap system /Library/LaunchDaemons/__BRAND_UNIX__-agent.plist
+sudo launchctl kickstart -k system/com.__BRAND_UNIX__.agent

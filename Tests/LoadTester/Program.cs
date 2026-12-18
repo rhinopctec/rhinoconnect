@@ -96,7 +96,7 @@ internal class Program
                 var device = await _deviceInfo!.CreateDevice(deviceId, _organizationId!);
                 device.DeviceName = "TestDevice-" + Guid.NewGuid();
 
-                var result = await hubConnection.InvokeAsync<bool>("DeviceCameOnline", device);
+                var result = await hubConnection.InvokeAsync<bool>("DeviceCameOnline", device, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(deviceId))));
 
                 if (!result)
                 {

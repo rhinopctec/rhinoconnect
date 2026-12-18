@@ -152,14 +152,14 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
                 var device = await _deviceInfoService.CreateDevice(_connectionInfo.DeviceID, _connectionInfo.OrganizationID);
 
-                var result = await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device);
+                var result = await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device, _connectionInfo.DeviceSecret);
 
                 if (!result)
                 {
                     // Orgnanization ID wasn't found, or this device is already connected.
                     // The above can be caused by temporary issues on the server.  So we'll do
                     // nothing here and wait for it to get resolved.
-                    _logger.LogError("There was an issue registering with the server.  The server might be undergoing maintenance, or the supplied organization ID might be incorrect.");
+                    _logger.LogError("There was an issue registering with the server.  The server might be undergoing maintenance, the supplied organization ID might be incorrect, or the server refused this device's credentials.  See the server log for the reason.");
                     continue;
                 }
 
@@ -179,7 +179,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 _heartbeatTimer.Elapsed += HeartbeatTimer_Elapsed;
                 _heartbeatTimer.Start();
 
-                await _hubConnection.SendAsync("CheckForPendingSriptRuns");
+                await _hubConnection.SendAsync("CheckForPendingScriptRuns");
                 await _hubConnection.SendAsync("CheckForPendingRemoteControlSessions");
 
                 break;
@@ -482,7 +482,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
             _logger.LogInformation("File upload started by {requesterID}.", requesterId);
 
-            var sharedFilePath = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "RemotelySharedFiles")).FullName;
+            var sharedFilePath = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"{Brand.Slug}SharedFiles")).FullName;
 
             foreach (var fileID in fileIds)
             {
@@ -586,7 +586,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
         var device = await _deviceInfoService.CreateDevice(_connectionInfo.DeviceID, $"{_connectionInfo.OrganizationID}");
 
-        if (!await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device))
+        if (!await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device, _connectionInfo.DeviceSecret))
         {
             await Connect();
             return;

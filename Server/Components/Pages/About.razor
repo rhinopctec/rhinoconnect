@@ -1,13 +1,27 @@
-﻿@page "/about"
+@page "/about"
 
-<h3>About Remotely</h3>
+<h3>About @Brand.Name</h3>
 
 <p>
-    Project Repo: <a href="https://github.com/immense/Remotely">https://github.com/immense/Remotely</a>
+    Version: @(AppVersionHelper.GetAppVersion())
+</p>
+<p>
+    @Brand.Name is a modified version of
+    <a href="https://github.com/immense/Remotely">Remotely</a>, Copyright © 2023 Immense Networks.
+    It is free software under the
+    <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License v3.0</a>
+    and comes with no warranty.
+</p>
+<p>
+    @if (string.IsNullOrWhiteSpace(Brand.SourceUrl))
+    {
+        <text>Source code for this version is available from your administrator on request.</text>
+    }
+    else
+    {
+        <text>Source code for this version: <a href="@Brand.SourceUrl">@Brand.SourceUrl</a></text>
+    }
 </p>
 <p>
     Open-Source Licenses: <a href="/credits">Credits</a>
-</p>
-<p>
-    Version: @(AppVersionHelper.GetAppVersion())
 </p>

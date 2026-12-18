@@ -47,6 +47,8 @@ public class AgentHub : Hub<IAgentHubClient>
     // TODO: Replace with new invoke capability in .NET 7 in ScriptingController.
     public static IMemoryCache ApiScriptResults { get; } = new MemoryCache(new MemoryCacheOptions());
 
+    public static bool IsAuthenticated(HubCallerContext context) => context.Items["Device"] is Device;
+
     private Device? Device
     {
         get
@@ -153,7 +155,7 @@ public class AgentHub : Hub<IAgentHubClient>
         }
     }
 
-    public async Task<bool> DeviceCameOnline(DeviceClientDto device)
+    public async Task<bool> DeviceCameOnline(DeviceClientDto device, string deviceSecret)
     {
         try
         {
@@ -174,10 +176,14 @@ public class AgentHub : Hub<IAgentHubClient>
                 return false;
             }
 
-            var result = await _dataService.AddOrUpdateDevice(device);
+            var result = await _dataService.AuthenticateDevice(device, deviceSecret);
             if (!result.IsSuccess)
             {
-                // Organization wasn't found.
+                _logger.LogWarning(
+                    "Refused device {deviceId} from {ip}.  Reason: {reason}",
+                    device.ID,
+                    device.PublicIP,
+                    result.Reason);
                 return false;
             }
 
@@ -212,6 +218,13 @@ public class AgentHub : Hub<IAgentHubClient>
 
     public async Task DeviceHeartbeat(DeviceClientDto device)
     {
+        // An agent may only report for the device it authenticated as.
+        if (Device is null || Device.ID != device.ID)
+        {
+            _logger.LogWarning("Ignored a heartbeat for device {deviceId} from another device's connection.", device.ID);
+            return;
+        }
+
         if (await CheckForDeviceBan(device.ID, device.DeviceName))
         {
             return;

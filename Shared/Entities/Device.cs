@@ -81,6 +81,15 @@ public class Device
     [JsonIgnore]
     public List<ScriptSchedule> ScriptSchedules { get; set; } = new();
 
+    /// <summary>
+    /// SHA-256 hash of the secret the agent presents when connecting.
+    /// Null until the device enrolls.
+    /// </summary>
+    [JsonIgnore]
+    [StringLength(64)]
+    public string? SecretHash { get; set; }
+
+    [JsonIgnore]
     public string? ServerVerificationToken { get; set; }
 
     [StringLength(200)]

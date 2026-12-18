@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
     <AssemblyName></AssemblyName>
     <Platforms>AnyCPU;x64;x86</Platforms>
@@ -9,12 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MessagePack" Version="2.5.187" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="8.0.10" />
-    <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
-    <PackageReference Include="System.Security.Principal.Windows" Version="5.0.0" />
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="MessagePack" Version="2.5.307" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,4 +36,26 @@
     </None>
   </ItemGroup>
 
+  <!-- Turns branding/Brand.props into constants the code can use. -->
+  <Target Name="GenerateBrand" BeforeTargets="BeforeBuild;CoreCompile" Inputs="$(MSBuildThisFileDirectory)..\branding\Brand.props" Outputs="$(IntermediateOutputPath)Brand.g.cs">
+    <ItemGroup>
+      <BrandLine Include="namespace Remotely.Shared%3B" />
+      <BrandLine Include="public static class Brand" />
+      <BrandLine Include="{" />
+      <BrandLine Include="    public const string Name = &quot;$(BrandName)&quot;%3B" />
+      <BrandLine Include="    public const string Slug = &quot;$(BrandSlug)&quot;%3B" />
+      <BrandLine Include="    public const string UnixSlug = &quot;$(BrandUnixSlug)&quot;%3B" />
+      <BrandLine Include="    public const string Company = &quot;$(BrandCompany)&quot;%3B" />
+      <BrandLine Include="    public const string SourceUrl = &quot;$(BrandSourceUrl)&quot;%3B" />
+      <BrandLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)Brand.g.cs" Lines="@(BrandLine)" Overwrite="true" />
+  </Target>
+  <Target Name="IncludeBrand" BeforeTargets="CoreCompile" DependsOnTargets="GenerateBrand">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)Brand.g.cs" />
+    </ItemGroup>
+  </Target>
+
 </Project>
+

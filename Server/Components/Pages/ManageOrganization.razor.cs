@@ -341,12 +341,12 @@ public partial class ManageOrganization : AuthComponentBase
             }
 
             var inviteURL = $"{NavManager.BaseUri}Invite/{newInvite.Value.ID}";
-            var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, "Invitation to Organization in Remotely",
-                    $@"<img src='{NavManager.BaseUri}images/Remotely_Logo.png'/>
+            var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, $"Invitation to Organization in {Brand.Name}",
+                    $@"<img src='{NavManager.BaseUri}images/Brand_Logo.png'/>
                             <br><br>
                             Hello!
                             <br><br>
-                            You've been invited to join an organization in Remotely.
+                            You've been invited to join an organization in {Brand.Name}.
                             <br><br>
                             You can join the organization by <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clicking here</a>.",
                     User.OrganizationID);

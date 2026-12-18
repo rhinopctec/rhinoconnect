@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    The single source of truth for this product's identity.
+    Change these values, replace the images (see branding/README.md), and rebuild.
+    Changing BrandSlug after agents are deployed renames their service, files and
+    install folder, so settle it before rollout.
+  -->
+  <PropertyGroup>
+    <!-- Display name: web portal, emails, installers, desktop client. -->
+    <BrandName>MyRemote</BrandName>
+    <!-- File, service and folder names.  Letters and digits only. -->
+    <BrandSlug>MyRemote</BrandSlug>
+    <!-- Lowercase form of BrandSlug, for Linux/macOS service names and log folders. -->
+    <BrandUnixSlug>myremote</BrandUnixSlug>
+    <BrandCompany>My Company</BrandCompany>
+    <!-- Where people who receive the software can get its source (GPL-3.0, section 6). -->
+    <BrandSourceUrl></BrandSourceUrl>
+  </PropertyGroup>
+</Project>

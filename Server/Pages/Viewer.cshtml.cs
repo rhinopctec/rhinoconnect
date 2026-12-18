@@ -12,7 +12,7 @@ public class ViewerModel(IDataService _dataService) : PageModel
     public string FaviconUrl { get; } = "favicon.ico";
     public string LogoUrl { get; set; } = string.Empty;
     public string PageDescription { get; } = "Open-source remote support tools.";
-    public string PageTitle { get; } = "Remotely Remote Control";
+    public string PageTitle { get; } = $"{Brand.Name} Remote Control";
     public string ThemeUrl { get; private set; } = string.Empty;
     public string UserDisplayName { get; private set; } = string.Empty;
 
@@ -33,8 +33,8 @@ public class ViewerModel(IDataService _dataService) : PageModel
     private async Task<string> GetLogoUrl()
     {
         return await GetTheme() == ViewerPageTheme.Dark ?
-           "/images/viewer/remotely-logo-dark.svg" :
-           "/images/viewer/remotely-logo-light.svg";
+           "/images/viewer/logo-dark.svg" :
+           "/images/viewer/logo-light.svg";
     }
 
     private Task<ViewerPageTheme> GetTheme()

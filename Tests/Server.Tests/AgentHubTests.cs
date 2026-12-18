@@ -52,7 +52,7 @@ public class AgentHubTests
         hubClients.Setup(x => x.Caller).Returns(caller.Object);
         hub.Clients = hubClients.Object;
 
-        var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto());
+        var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto(), new string('A', 64));
         Assert.IsFalse(result);
         hubClients.Verify(x => x.Caller, Times.Once);
         caller.Verify(x => x.UninstallAgent(), Times.Once);
@@ -95,7 +95,7 @@ public class AgentHubTests
         hubClients.Setup(x => x.Caller).Returns(caller.Object);
         hub.Clients = hubClients.Object;
 
-        var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto());
+        var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto(), new string('A', 64));
         Assert.IsFalse(result);
         hubClients.Verify(x => x.Caller, Times.Once);
         caller.Verify(x => x.UninstallAgent(), Times.Once);

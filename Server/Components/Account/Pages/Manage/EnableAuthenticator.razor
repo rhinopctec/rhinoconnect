@@ -184,7 +184,7 @@ else
         return string.Format(
             CultureInfo.InvariantCulture,
             AuthenticatorUriFormat,
-            UrlEncoder.Encode("Remotely"),
+            UrlEncoder.Encode(Brand.Name),
             UrlEncoder.Encode(email),
             unformattedKey);
     }

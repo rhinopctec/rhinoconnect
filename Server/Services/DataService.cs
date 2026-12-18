@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Remotely.Server.Auth;
 using Remotely.Server.Data;
 using Remotely.Server.Extensions;
 using Remotely.Server.Models;
@@ -23,9 +24,14 @@ public interface IDataService
     Task<Result> AddDeviceToGroup(string deviceId, string groupId);
     Task<Result<InviteLink>> AddInvite(string orgId, InviteViewModel invite);
 
-    Task<Result<Device>> AddOrUpdateDevice(DeviceClientDto device);
+    Task<Result<Device>> AddOrUpdateDevice(DeviceClientDto device, string? newSecretHash = null);
 
     Task<Result> AddOrUpdateSavedScript(SavedScript script, string userId);
+
+    /// <summary>
+    /// Verifies the device's secret, enrolling the device if it is new, then updates its record.
+    /// </summary>
+    Task<Result<Device>> AuthenticateDevice(DeviceClientDto device, string deviceSecret);
 
     Task AddOrUpdateScriptSchedule(ScriptSchedule schedule);
 
@@ -353,7 +359,42 @@ public class DataService : IDataService
         return Result.Ok(inviteLink);
     }
 
-    public async Task<Result<Device>> AddOrUpdateDevice(DeviceClientDto deviceDto)
+    public async Task<Result<Device>> AuthenticateDevice(DeviceClientDto deviceDto, string deviceSecret)
+    {
+        if (string.IsNullOrWhiteSpace(deviceDto.ID) || !DeviceSecrets.IsWellFormed(deviceSecret))
+        {
+            return Result.Fail<Device>("Device ID or secret is missing or malformed.");
+        }
+
+        using var dbContext = _appDbFactory.GetContext();
+        var existing = await dbContext.Devices
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ID == deviceDto.ID);
+
+        if (existing?.SecretHash is { } savedHash)
+        {
+            return DeviceSecrets.Verify(deviceSecret, savedHash) ?
+                await AddOrUpdateDevice(deviceDto) :
+                Result.Fail<Device>("Device secret is incorrect.");
+        }
+
+        // From here on, the device is enrolling.  It's either unknown, or its record was
+        // created by the installer and hasn't been claimed yet.
+        var settings = await GetSettings();
+        if (!settings.AllowNewDevices)
+        {
+            return Result.Fail<Device>("Enrollment of new devices is turned off.");
+        }
+
+        if (existing is not null && existing.OrganizationID != deviceDto.OrganizationID)
+        {
+            return Result.Fail<Device>("Device belongs to a different organization.");
+        }
+
+        return await AddOrUpdateDevice(deviceDto, DeviceSecrets.Hash(deviceSecret));
+    }
+
+    public async Task<Result<Device>> AddOrUpdateDevice(DeviceClientDto deviceDto, string? newSecretHash = null)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -369,6 +410,7 @@ public class DataService : IDataService
             await dbContext.Devices.AddAsync(device);
         }
 
+        device.SecretHash ??= newSecretHash;
         device.CurrentUser = deviceDto.CurrentUser;
         device.DeviceName = deviceDto.DeviceName;
         device.Drives = deviceDto.Drives;

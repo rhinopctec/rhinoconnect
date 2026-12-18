@@ -5,6 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 
 namespace Remotely.Agent.Services;
@@ -21,6 +25,9 @@ public class ConfigService : IConfigService
     private readonly string _debugGuid = "f2b0a595-5ea8-471b-975f-12e70e0f3497";
     private readonly ILogger<ConfigService> _logger;
     private ConnectionInfo? _connectionInfo;
+
+    // Used only when connection info comes from the command line or a debugger.
+    private readonly string _ephemeralSecret = CreateSecret();
 
     public ConfigService(ILogger<ConfigService> logger)
     {
@@ -69,7 +76,8 @@ public class ConfigService : IConfigService
                 {
                     DeviceID = deviceID,
                     Host = hostName,
-                    OrganizationID = orgID
+                    OrganizationID = orgID,
+                    DeviceSecret = CommandLineArgs.GetValueOrDefault("secret", _ephemeralSecret)
                 };
             }
 
@@ -79,7 +87,9 @@ public class ConfigService : IConfigService
                 {
                     DeviceID = _debugGuid,
                     Host = "http://localhost:5000",
-                    OrganizationID = AppConstants.DebugOrgId
+                    OrganizationID = AppConstants.DebugOrgId,
+                    // Fixed, so the debug device can reconnect between runs.
+                    DeviceSecret = new string('0', 64)
                 };
             }
 
@@ -94,6 +104,15 @@ public class ConfigService : IConfigService
                         throw new InvalidOperationException("Config file does not exist.");
                     }
                     _connectionInfo = JsonSerializer.Deserialize<ConnectionInfo>(File.ReadAllText("ConnectionInfo.json"));
+                    if (_connectionInfo is not null)
+                    {
+                        if (string.IsNullOrWhiteSpace(_connectionInfo.DeviceSecret))
+                        {
+                            _connectionInfo.DeviceSecret = CreateSecret();
+                        }
+                        // Saving also restricts who can read the file, which the installer doesn't do.
+                        WriteConnectionInfo(_connectionInfo);
+                    }
                 }
             }
         }
@@ -116,7 +135,50 @@ public class ConfigService : IConfigService
         lock (_fileLock)
         {
             _connectionInfo = connectionInfo;
-            File.WriteAllText("ConnectionInfo.json", JsonSerializer.Serialize(connectionInfo));
+            WriteConnectionInfo(connectionInfo);
         }
+    }
+
+    private static string CreateSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+    [SupportedOSPlatform("windows")]
+    private static void RestrictToAdministrators(string path)
+    {
+        var security = new FileSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+
+        var allowed = new List<SecurityIdentifier>
+        {
+            new(WellKnownSidType.LocalSystemSid, null),
+            new(WellKnownSidType.BuiltinAdministratorsSid, null)
+        };
+        using var identity = WindowsIdentity.GetCurrent();
+        if (identity.User is { } currentUser)
+        {
+            allowed.Add(currentUser);
+        }
+
+        foreach (var sid in allowed)
+        {
+            security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, AccessControlType.Allow));
+        }
+        new FileInfo(path).SetAccessControl(security);
+    }
+
+    private static void WriteConnectionInfo(ConnectionInfo connectionInfo)
+    {
+        // Write to a separate file first, so a crash can't leave the device without its identity.
+        const string tempPath = "ConnectionInfo.json.tmp";
+        File.WriteAllText(tempPath, string.Empty);
+        if (OperatingSystem.IsWindows())
+        {
+            RestrictToAdministrators(tempPath);
+        }
+        else
+        {
+            File.SetUnixFileMode(tempPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        File.WriteAllText(tempPath, JsonSerializer.Serialize(connectionInfo));
+        File.Move(tempPath, "ConnectionInfo.json", overwrite: true);
     }
 }

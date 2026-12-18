@@ -1,7 +1,17 @@
 <Project>
+    <Import Project="$(MSBuildThisFileDirectory)branding/Brand.props" />
     <PropertyGroup>
         <Nullable>enable</Nullable>
-      <RootNamespace>Remotely.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+        <RootNamespace>Remotely.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+        <!-- C# 14 changes how array Contains/SequenceEqual calls bind inside EF Core
+             expression trees.  Stay on 13 until those queries have been reviewed. -->
+        <LangVersion>13</LangVersion>
+        <!-- Lets the Windows clients be built in the Linux container. -->
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <Company>$(BrandCompany)</Company>
+        <Copyright>Based on Remotely, Copyright © 2023 Immense Networks.  Licensed under GPL-3.0.</Copyright>
     </PropertyGroup>
+    <ItemGroup>
+        <Using Include="Remotely.Shared.Brand" Alias="Brand" />
+    </ItemGroup>
 </Project>
-   

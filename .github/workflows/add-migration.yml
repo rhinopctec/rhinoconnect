@@ -1,0 +1,40 @@
+# Generates EF Core migrations for all three database providers, for use without a local .NET SDK.
+# Download the artifact and commit its contents.
+name: Add migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Migration name, letters, digits and underscores only
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Generate
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          [[ "$NAME" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid migration name"; exit 1; }
+          dotnet tool install -g dotnet-ef --version 10.0.16
+          dotnet build Server
+          for provider in Sqlite SqlServer PostgreSql; do
+            dotnet ef migrations add "$NAME" --project Server --no-build --context "${provider}DbContext" --output-dir "Migrations/$provider"
+          done
+          git add -N .
+          git diff --stat
+          git diff > migration.patch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: migration
+          path: migration.patch

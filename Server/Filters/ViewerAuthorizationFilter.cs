@@ -26,9 +26,18 @@ internal class ViewerAuthorizationFilter(
             return true;
         }
 
-        if (context.HttpContext.User.Identity?.IsAuthenticated == true)
+        if (context.HttpContext.User.Identity is { IsAuthenticated: true } identity)
         {
-            return true;
+            if (!settings.Require2FA)
+            {
+                return true;
+            }
+
+            var userResult = await _dataService.GetUserByName($"{identity.Name}");
+            if (userResult.IsSuccess && userResult.Value.TwoFactorEnabled)
+            {
+                return true;
+            }
         }
 
         if (context.HttpContext.Request.Query.TryGetValue("otp", out var otp) &&

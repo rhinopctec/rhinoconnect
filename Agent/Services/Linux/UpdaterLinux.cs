@@ -74,7 +74,7 @@ public class UpdaterLinux : IUpdater
             var connectionInfo = _configService.GetConnectionInfo();
             var serverUrl = _configService.GetConnectionInfo().Host;
 
-            var fileUrl = serverUrl + $"/Content/Remotely-Linux.zip";
+            var fileUrl = serverUrl + $"/Content/{Brand.Slug}-Linux.zip";
 
             using var httpClient = _httpClientFactory.CreateClient();
             using var request = new HttpRequestMessage(HttpMethod.Head, fileUrl);
@@ -128,9 +128,9 @@ public class UpdaterLinux : IUpdater
 
             _logger.LogInformation("Service Updater: Downloading install package.");
 
-            var zipPath = Path.Combine(Path.GetTempPath(), "RemotelyUpdate.zip");
+            var zipPath = Path.Combine(Path.GetTempPath(), $"{Brand.Slug}Update.zip");
 
-            var installerPath = Path.Combine(Path.GetTempPath(), "RemotelyUpdate.sh");
+            var installerPath = Path.Combine(Path.GetTempPath(), $"{Brand.Slug}Update.sh");
 
             string platform;
 

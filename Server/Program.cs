@@ -3,6 +3,7 @@ using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -29,7 +30,7 @@ var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 var services = builder.Services;
 
-configuration.AddEnvironmentVariables("Remotely_");
+configuration.AddEnvironmentVariables("APP_");
 
 services.Configure<ApplicationOptions>(
     configuration.GetSection(ApplicationOptions.SectionKey));
@@ -136,6 +137,12 @@ services.AddAuthorization(options =>
     });
 });
 
+// Without this, the keys live inside the container and every redeploy signs everyone out.
+services.AddDataProtection()
+    .SetApplicationName("RemoteServer")
+    .PersistKeysToFileSystem(new DirectoryInfo(
+        Path.Combine(builder.Environment.ContentRootPath, "AppData", "keys")));
+
 services.AddDatabaseDeveloperPageExceptionFilter();
 
 if (settings.UseHttpLogging)
@@ -176,6 +183,11 @@ services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownProxies.Add(dockerGatewayIp);
     }
 
+    foreach (var proxy in (appOptions?.TrustedProxies ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+    {
+        options.KnownProxies.Add(IPAddress.Parse(proxy));
+    }
+
     if (settings.KnownProxies is { Count: > 0 } knownProxies)
     {
         foreach (var proxy in knownProxies)
@@ -197,7 +209,8 @@ services.AddSignalR(options =>
     {
         options.PayloadSerializerOptions.PropertyNameCaseInsensitive = true;
     })
-    .AddMessagePackProtocol();
+    .AddMessagePackProtocol()
+    .AddHubOptions<AgentHub>(options => options.AddFilter<AgentAuthenticationFilter>());
 
 services.AddRateLimiter(options =>
 {
@@ -380,7 +393,7 @@ void ConfigureSerilog(WebApplicationBuilder webAppBuilder, SettingsModel setting
                 .Enrich.FromLogContext()
                 .Enrich.WithThreadId()
                 .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties}{NewLine}{Exception}")
-                .WriteTo.File($"{logPath}/Remotely_Server.log",
+                .WriteTo.File($"{logPath}/server.log",
                     rollingInterval: RollingInterval.Day,
                     retainedFileTimeLimit: TimeSpan.FromDays(dataRetentionDays),
                     outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj} {Properties}{NewLine}{Exception}",
