@@ -21,6 +21,24 @@ Then open `https://<your domain>` **straight away** and register. The first acco
 
 To try it on one machine, set `DOMAIN=localhost` and accept the certificate warning. Agents can't connect in that mode, because they don't trust the local certificate.
 
+### Office network only, without a public domain
+
+Set `DOMAIN` to a name ending in `.local` that computers on your network can already resolve, such as the server's own `hostname.local`. No ports need to be opened to the internet. Caddy issues the certificate from its own private authority, so every computer has to trust that authority **before** the agent is installed.
+
+On the server, after `docker compose up -d`, export the authority's certificate:
+
+```
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt rhinoconnect-root.crt
+```
+
+On each Windows computer, in PowerShell as administrator:
+
+```
+Import-Certificate -FilePath .\rhinoconnect-root.crt -CertStoreLocation Cert:\LocalMachine\Root
+```
+
+The private key stays in the `caddy-data` volume. Anyone who obtains it can impersonate any website to those computers, so protect the server, and don't delete that volume: a new authority would have to be installed on every computer again.
+
 ## What differs from Remotely
 
 | Area | Change |
