@@ -4,7 +4,21 @@ Self-hosted remote support: remote control, unattended access, chat, file transf
 
 This is a modified version of [Remotely](https://github.com/immense/Remotely) by Immense Networks.
 
-## Run it
+## Quick start
+
+For an office network. One container on port 5000, with its data in a Docker volume:
+
+```
+mkdir -p /root/docker/rhinoconnect && cd /root/docker/rhinoconnect
+wget -O docker-compose.yml https://raw.githubusercontent.com/rhinopctec/rhinoconnect/main/docker-compose.yml
+docker compose up -d
+```
+
+Open `http://<server address>:5000` **straight away** and register. The first account becomes the server admin, and registration closes after it. To update, run `docker compose pull && docker compose up -d`.
+
+Traffic on port 5000 isn't encrypted, including passwords and remote sessions, so never expose it to the internet. Browsers also block automatic clipboard sharing on pages without HTTPS. Use the setup below to get HTTPS.
+
+## Run it with HTTPS, PostgreSQL and backups
 
 You need a Linux host with Docker Compose, a DNS name that points to it, and ports 80 and 443 open.
 

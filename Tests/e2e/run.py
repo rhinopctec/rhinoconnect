@@ -1,6 +1,6 @@
 """End-to-end test of the deployment stack.
 
-Starts deploy/compose.yaml, registers the first admin, sets up the authenticator,
+Starts deploy/compose.yaml, or docker-compose.yml when called with "simple", registers the first admin, sets up the authenticator,
 connects a real Linux agent, and checks that an impostor with the same device ID is refused.
 Requires Docker, playwright (chromium) and pyotp.  Screenshots go to ./e2e-results.
 """
@@ -9,6 +9,8 @@ import os
 import pathlib
 import re
 import secrets
+import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -19,9 +21,11 @@ import pyotp
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DEPLOY = ROOT / "deploy"
-RESULTS = ROOT / "e2e-results"
-BASE = "https://localhost"
+SIMPLE = sys.argv[1:] == ["simple"]
+DEPLOY = ROOT if SIMPLE else ROOT / "deploy"
+RESULTS = ROOT / "e2e-results" / ("simple" if SIMPLE else "full")
+# The simple stack is tested through the machine's address: browsers give "localhost" special treatment over http.
+BASE = "http://" + subprocess.check_output(["hostname", "-I"], text=True).split()[0] + ":5000" if SIMPLE else "https://localhost"
 BRAND = (ROOT / "branding" / "Brand.props").read_text(encoding="utf-8")
 
 
@@ -42,6 +46,13 @@ def compose(*args):
 
 
 def sql(query):
+    if SIMPLE:
+        copy = ROOT / "e2e-work" / "AppData"
+        shutil.rmtree(copy, ignore_errors=True)
+        compose("cp", "server:/app/AppData", str(copy))
+        with sqlite3.connect(copy / "server.db") as db:
+            row = db.execute(query).fetchone()
+            return str(row[0]) if row else ""
     return compose("exec", "-T", "db", "psql", "-U", "remote", "-d", "remote", "-tAc", query).strip()
 
 
@@ -61,9 +72,12 @@ def expect(description, condition):
     print("PASS", description, flush=True)
 
 
+NETWORK = "rhinoconnect_default" if SIMPLE else "remote_web"
+
+
 def start_agent(name, folder, device_id, org_id, network):
     (folder / "ConnectionInfo.json").write_text(json.dumps(
-        {"DeviceID": device_id, "Host": "http://server:5000", "OrganizationID": org_id}))
+        {"DeviceID": device_id, "Host": BASE if SIMPLE else "http://server:5000", "OrganizationID": org_id}))
     run("docker", "run", "-d", "--name", name, "--hostname", name, "--network", network,
         "-v", f"{folder}:/agent", "-w", "/agent",
         "mcr.microsoft.com/dotnet/runtime-deps:10.0", f"/agent/{SLUG}_Agent")
@@ -124,22 +138,23 @@ def browser_steps(page, download_to):
         expect(f"{path} is served", head.ok and int(head.headers["content-length"]) > 1_000_000)
     installer = page.request.get(f"{BASE}/api/ClientDownloads/WindowsInstaller/test-org").text()
     expect("Windows installer is branded", "__BRAND" not in installer and f"{SLUG}_Service" in installer)
-    expect("Windows installer uses the public https address", f'"{BASE}"' in installer)
+    expect("Windows installer uses the address it was downloaded from", f'"{BASE}"' in installer)
 
     zip_response = page.request.get(f"{BASE}/Content/{SLUG}-Linux.zip", timeout=120_000)
     download_to.write_bytes(zip_response.body())
 
 
 def device_row(device_id):
-    return sql(f"""select "DeviceName" || '|' || "IsOnline" || '|' || coalesce(length("SecretHash"), 0)
+    return sql(f"""select "DeviceName" || '|' || case when "IsOnline" then 'true' else 'false' end || '|' || coalesce(length("SecretHash"), 0)
                    from "Devices" where "ID" = '{device_id}'""")
 
 
 def main():
-    RESULTS.mkdir(exist_ok=True)
-    work = RESULTS.parent / "e2e-work"
-    work.mkdir(exist_ok=True)
-    (DEPLOY / "backups").mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    work = ROOT / "e2e-work" / RESULTS.name
+    work.mkdir(parents=True, exist_ok=True)
+    if not SIMPLE:
+        (DEPLOY / "backups").mkdir(exist_ok=True)
     os.environ["DOMAIN"] = "localhost"
     os.environ["POSTGRES_PASSWORD"] = secrets.token_hex(16)
     ok = False
@@ -165,12 +180,12 @@ def main():
                     z.extractall(work / folder)
                 (work / folder / f"{SLUG}_Agent").chmod(0o755)
 
-            start_agent("genuine", work / "genuine", device_id, org_id, "remote_web")
+            start_agent("genuine", work / "genuine", device_id, org_id, NETWORK)
             wait_for("agent enrolls", lambda: device_row(device_id) == "genuine|true|64")
             mode = run("stat", "-c", "%a", str(work / "genuine" / "ConnectionInfo.json")).strip()
             expect("agent credentials are readable only by root", mode == "600")
 
-            start_agent("impostor", work / "impostor", device_id, org_id, "remote_web")
+            start_agent("impostor", work / "impostor", device_id, org_id, NETWORK)
             wait_for("impostor is refused", lambda: "Device secret is incorrect" in compose("logs", "server"))
             expect("genuine device is unchanged", device_row(device_id) == "genuine|true|64")
             run("docker", "rm", "-f", "impostor")
@@ -186,7 +201,8 @@ def main():
             wait_for("agent reconnects with its saved secret", lambda: device_row(device_id) == "genuine|true|64")
             browser.close()
 
-        wait_for("database backup is written", lambda: "Saved /backups/" in compose("logs", "backup"))
+        if not SIMPLE:
+            wait_for("database backup is written", lambda: "Saved /backups/" in compose("logs", "backup"))
         ok = True
     finally:
         with open(RESULTS / "logs.txt", "w", encoding="utf-8") as f:

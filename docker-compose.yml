@@ -1,0 +1,24 @@
+# Quick start: one container, SQLite, plain HTTP on port 5000.  For office networks only.
+#   docker compose up -d      then open http://<server address>:5000
+# For HTTPS, PostgreSQL and nightly backups, use deploy/ instead.  See README.md.
+name: rhinoconnect
+
+services:
+  server:
+    image: ${IMAGE:-ghcr.io/rhinopctec/rhinoconnect:latest}
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      APP_ApplicationOptions__DockerGatewayIp: ""
+    volumes:
+      - data:/app/AppData
+
+volumes:
+  data:

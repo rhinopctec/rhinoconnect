@@ -14,6 +14,6 @@
     <BrandUnixSlug>rhinoconnect</BrandUnixSlug>
     <BrandCompany>RhinoConnect</BrandCompany>
     <!-- Where people who receive the software can get its source (GPL-3.0, section 6). -->
-    <BrandSourceUrl></BrandSourceUrl>
+    <BrandSourceUrl>https://github.com/rhinopctec/rhinoconnect</BrandSourceUrl>
   </PropertyGroup>
 </Project>
