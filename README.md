@@ -9,13 +9,12 @@ This is a modified version of [Remotely](https://github.com/immense/Remotely) by
 You need a Linux host with Docker Compose, a DNS name that points to it, and ports 80 and 443 open.
 
 ```
-cd deploy
-cp .env.example .env      # set DOMAIN and POSTGRES_PASSWORD
-docker login ghcr.io      # only while the image is private
-docker compose up -d
+git clone https://github.com/rhinopctec/rhinoconnect.git
+cd rhinoconnect
+DOMAIN=support.example.com bash deploy/install.sh
 ```
 
-To build the image on the host instead of downloading it, run `docker compose up -d --build`.
+The installer creates `deploy/.env` with a random database password. It downloads the image if you have run `docker login ghcr.io`, and otherwise builds it on the host. To update later, run `git pull && bash deploy/install.sh`.
 
 Then open `https://<your domain>` **straight away** and register. The first account becomes the server admin, and registration closes after it. You'll be asked to set up an authenticator app before you can do anything else.
 
@@ -25,16 +24,12 @@ To try it on one machine, set `DOMAIN=localhost` and accept the certificate warn
 
 Set `DOMAIN` to a name ending in `.local` that computers on your network can already resolve, such as the server's own `hostname.local`. No ports need to be opened to the internet. Caddy issues the certificate from its own private authority, so every computer has to trust that authority **before** the agent is installed.
 
-On the server, after `docker compose up -d`, export the authority's certificate:
-
-```
-docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt rhinoconnect-root.crt
-```
+The installer prints the authority's certificate and saves it as `deploy/root.crt`. Copy that file to each computer.
 
 On each Windows computer, in PowerShell as administrator:
 
 ```
-Import-Certificate -FilePath .\rhinoconnect-root.crt -CertStoreLocation Cert:\LocalMachine\Root
+Import-Certificate -FilePath .\root.crt -CertStoreLocation Cert:\LocalMachine\Root
 ```
 
 The private key stays in the `caddy-data` volume. Anyone who obtains it can impersonate any website to those computers, so protect the server, and don't delete that volume: a new authority would have to be installed on every computer again.

@@ -85,6 +85,16 @@ jobs:
           pip install -q playwright==1.* pyotp
           playwright install --with-deps chromium
           python Tests/e2e/run.py
+      - name: Installer test
+        run: |
+          docker compose -f deploy/compose.yaml down -v --remove-orphans
+          rm -f deploy/.env
+          DOMAIN=rhinopctec.local bash deploy/install.sh --build
+          before=$(sha256sum deploy/.env)
+          bash deploy/install.sh --local > /dev/null
+          test "$before" = "$(sha256sum deploy/.env)"
+          curl -fsS --retry 5 --retry-all-errors --cacert deploy/root.crt --resolve rhinopctec.local:443:127.0.0.1 https://rhinopctec.local/Account/Register | grep -o "<title>[^<]*"
+          docker compose -f deploy/compose.yaml down -v
       - uses: actions/upload-artifact@v7
         if: always()
         with:

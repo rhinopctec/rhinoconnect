@@ -7,3 +7,4 @@ deploy/.env
 deploy/backups
 Tests
 docs
+deploy/root.crt

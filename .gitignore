@@ -303,3 +303,4 @@ deploy/.env
 deploy/backups/
 e2e-results/
 e2e-work/
+deploy/root.crt
